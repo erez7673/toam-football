@@ -1,0 +1,22 @@
+{
+  "source": "Google Calendar (erez7673@gmail.com) – רק אירועים שכותרתם 'תואם אימון'",
+  "synced": "2026-12-06",
+  "events": [
+    {"id":"g-20261210","type":"train","date":"2026-12-10","time":"18:30","place":"Intersport Arena","note":"סיום 20:15"},
+    {"id":"g-20261213","type":"train","date":"2026-12-13","time":"11:00","place":"Väinämöisenkatu 4, Helsinki","note":"סיום 12:30"},
+    {"id":"g-20261217","type":"train","date":"2026-12-17","time":"18:30","place":"Intersport Arena","note":"סיום 20:15"},
+    {"id":"g-20261220","type":"train","date":"2026-12-20","time":"11:00","place":"Väinämöisenkatu 4, Helsinki","note":"סיום 12:30"},
+    {"id":"g-20261224","type":"train","date":"2026-12-24","time":"18:30","place":"Intersport Arena","note":"סיום 20:15"},
+    {"id":"g-20261227","type":"train","date":"2026-12-27","time":"11:00","place":"Väinämöisenkatu 4, Helsinki","note":"סיום 12:30"},
+    {"id":"g-20261231","type":"train","date":"2026-12-31","time":"18:30","place":"Intersport Arena","note":"סיום 20:15"},
+    {"id":"g-20270103","type":"train","date":"2027-01-03","time":"11:00","place":"Väinämöisenkatu 4, Helsinki","note":"סיום 12:30"},
+    {"id":"g-20270107","type":"train","date":"2027-01-07","time":"18:30","place":"Intersport Arena","note":"סיום 20:15"},
+    {"id":"g-20270110","type":"train","date":"2027-01-10","time":"11:00","place":"Väinämöisenkatu 4, Helsinki","note":"סיום 12:30"},
+    {"id":"g-20270114","type":"train","date":"2027-01-14","time":"18:30","place":"Intersport Arena","note":"סיום 20:15"},
+    {"id":"g-20270117","type":"train","date":"2027-01-17","time":"11:00","place":"Väinämöisenkatu 4, Helsinki","note":"סיום 12:30"},
+    {"id":"g-20270121","type":"train","date":"2027-01-21","time":"18:30","place":"Intersport Arena","note":"סיום 20:15"},
+    {"id":"g-20270124","type":"train","date":"2027-01-24","time":"11:00","place":"Väinämöisenkatu 4, Helsinki","note":"סיום 12:30"},
+    {"id":"g-20270128","type":"train","date":"2027-01-28","time":"18:30","place":"Intersport Arena","note":"סיום 20:15"},
+    {"id":"g-20270131","type":"train","date":"2027-01-31","time":"11:00","place":"Väinämöisenkatu 4, Helsinki","note":"סיום 12:30"}
+  ]
+}

@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b6b3a">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<title>תיק אימון</title>
+<style>
+:root{--p:#0b6b3a;--s:#ffffff;--bg:#f3f5f4;--card:#fff;--tx:#14201a;--mut:#6a766f}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--tx);padding-bottom:76px}
+header{background:var(--p);color:var(--s);padding:16px 16px 14px;position:sticky;top:0;z-index:5}
+header h1{margin:0;font-size:20px}
+header small{opacity:.85}
+main{padding:12px;max-width:640px;margin:auto}
+section{display:none}section.on{display:block}
+.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px #0001}
+h2{font-size:16px;margin:0 0 10px;color:var(--p)}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+input,select,textarea{width:100%;padding:11px;border:1px solid #cfd6d2;border-radius:10px;font-size:16px;background:#fff;font-family:inherit}
+input[type=color]{padding:2px;height:44px}
+input[type=checkbox]{width:24px;height:24px;accent-color:var(--p);flex:none}
+button{font:inherit;border:0;border-radius:10px;padding:11px 16px;background:var(--p);color:var(--s);font-weight:600}
+button.ghost{background:#e8ece9;color:var(--tx)}
+button.x{background:none;color:#b3261e;padding:6px 10px;font-size:18px}
+.row{display:flex;gap:8px;align-items:center}
+.item{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #eef1ef}
+.item:last-child{border:0}
+.item span{flex:1;font-size:17px}
+.item.done span{text-decoration:line-through;color:var(--mut)}
+.bar{height:8px;background:#e1e7e3;border-radius:6px;overflow:hidden;margin:6px 0 12px}
+.bar i{display:block;height:100%;background:var(--p);width:0;transition:width .25s}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;border-top:1px solid #dde3df;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;color:var(--mut);border-radius:0;padding:12px 4px;font-size:13px}
+nav button.on{color:var(--p);box-shadow:inset 0 3px 0 var(--p)}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:20px;background:var(--p);color:var(--s)}
+.tag.g{background:#c62828}
+.plan{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:15px;margin-top:10px;background:#f1f6f3;border-radius:10px;padding:10px}
+.plan b{color:var(--p)}
+.mut{color:var(--mut);font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+.chip{padding:8px 12px;border-radius:20px;color:#fff;font-size:14px;border:2px solid #0002}
+.big{font-size:22px;font-weight:700}
+header::after{content:'';display:block;height:10px;margin:12px -16px -14px;background:var(--stripe,var(--p))}
+.combos{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.cb{height:44px;border-radius:10px;border:2px solid #0003;padding:0}
+.cb.sel{outline:3px solid var(--tx);outline-offset:2px}
+.pal{display:grid;grid-template-columns:repeat(8,1fr);gap:8px}
+.sw{aspect-ratio:1;border-radius:50%;border:2px solid #0003;padding:0;position:relative}
+.sw.sel{outline:3px solid var(--tx);outline-offset:2px}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="hTeam">תיק אימון</h1>
+  <small id="hNext"></small>
+</header>
+<main>
+<!-- היום -->
+<section id="s-home" class="on">
+  <div class="card" id="nextCard"></div>
+  <div class="card">
+    <h2>צ'קליסט – <span id="ckTitle"></span></h2>
+    <div class="bar"><i id="bar"></i></div>
+    <div id="ckList"></div>
+    <div class="row" style="margin-top:12px">
+      <button class="ghost" onclick="resetChecks()">אפס הכול</button>
+    </div>
+  </div>
+</section>
+
+<!-- יומן -->
+<section id="s-cal">
+  <div class="card row"><span class="mut" id="syncState" style="flex:1">טוען יומן גוגל…</span><button class="ghost" onclick="syncCalendar()">סנכרן</button></div>
+  <div class="card">
+    <h2>הוסף אימון / משחק</h2>
+    <label>סוג</label>
+    <select id="evType"><option value="train">אימון</option><option value="game">משחק</option></select>
+    <label>תאריך</label><input type="date" id="evDate">
+    <label>שעה (תחילת האימון/המשחק)</label><input type="time" id="evTime" value="18:00">
+    <label>מקום</label><input id="evPlace" placeholder="אצטדיון / מגרש">
+    <label>הערה (יריב, ציוד מיוחד...)</label><input id="evNote">
+    <label>חזרה</label>
+    <select id="evRep"><option value="0">פעם אחת</option><option value="7">כל שבוע (8 שבועות)</option></select>
+    <div class="row" style="margin-top:12px"><button onclick="addEvent()">הוסף ליומן</button></div>
+  </div>
+  <div id="evList"></div>
+</section>
+
+<!-- ציוד -->
+<section id="s-gear">
+  <div class="card"><h2>ציוד לתיק</h2><div id="gBag"></div>
+    <div class="row" style="margin-top:8px"><input id="nBag" placeholder="פריט חדש"><button onclick="addItem('bag')">+</button></div></div>
+  <div class="card"><h2>בגדים להכנה</h2><div id="gClo"></div>
+    <div class="row" style="margin-top:8px"><input id="nClo" placeholder="פריט חדש"><button onclick="addItem('clothes')">+</button></div></div>
+  <div class="card"><h2>רק למשחק</h2><div id="gGame"></div>
+    <div class="row" style="margin-top:8px"><input id="nGame" placeholder="פריט חדש"><button onclick="addItem('game')">+</button></div></div>
+</section>
+
+<!-- הגדרות -->
+<section id="s-set">
+  <div class="card">
+    <h2>הקבוצה שלי</h2>
+    <label>שם הקבוצה (כל קבוצה בעולם)</label>
+    <input id="tName" list="teams" placeholder="למשל: מכבי חיפה, ברצלונה, ליברפול...">
+    <datalist id="teams"></datalist>
+    <div class="chips" id="presets"></div>
+    <label>צבע ראשי</label>
+    <div class="pal" id="pal1"></div>
+    <div class="mut" style="margin:10px 0 4px">או חולצה משולבת (שני צבעים)</div>
+    <div class="combos" id="cmb1"></div><input type="hidden" id="tC1">
+    <label>צבע משני</label>
+    <div class="pal" id="pal2"></div>
+    <div class="mut" style="margin:10px 0 4px">או חולצה משולבת (שני צבעים)</div>
+    <div class="combos" id="cmb2"></div><input type="hidden" id="tC2">
+    <div class="row" style="margin-top:12px"><button onclick="saveTeam()">שמור קבוצה</button></div>
+  </div>
+  <div class="card">
+    <h2>חיבור ליומן גוגל</h2>
+    <p class="mut">נטען רק מה שיש בו "תואם" בכותרת. קריאה בלבד.</p>
+    <label>Google Client ID</label>
+    <input id="gClient" placeholder="xxxx.apps.googleusercontent.com" dir="ltr">
+    <div class="row" style="margin-top:12px"><button onclick="connectGoogle()">התחבר ליומן של אבא</button></div>
+  </div>
+  <div class="card">
+    <h2>זמנים והתראות</h2>
+    <label>כמה שעות שינה אני צריך</label><input type="number" id="cSleep" step="0.5" min="4" max="12">
+    <label>דקות נסיעה למגרש</label><input type="number" id="cTravel" min="0">
+    <label>דקות לשגרת בוקר (להתלבש, לאכול)</label><input type="number" id="cMorning" min="0">
+    <label>התחל לארגן את התיק – דקות לפני האימון</label><input type="number" id="cOrg" min="10">
+    <label>תזכורת להכין תיק בערב – דקות לפני השינה</label><input type="number" id="cEve" min="0">
+    <div class="row" style="margin-top:12px"><button onclick="saveCfg()">שמור</button>
+    <button class="ghost" onclick="askNotif()">אפשר התראות</button></div>
+    <p class="mut" id="notifState"></p>
+    <p class="mut">התראות מגיעות כשהאפליקציה פתוחה או ברקע. לתזכורת בטוחה גם כשהטלפון נעול – הגדר גם שעון מעורר בשעת ההשכמה שמוצגת במסך הראשי.</p>
+  </div>
+</section>
+</main>
+<nav>
+  <button class="on" data-t="home">היום</button>
+  <button data-t="cal">יומן</button>
+  <button data-t="gear">ציוד</button>
+  <button data-t="set">הגדרות</button>
+</nav>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const save=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+
+const PRESETS=[
+ ["מכבי תל אביב","#ffd400","#1d4fa3"],["מכבי חיפה","#0a8f3c","#ffffff"],["הפועל באר שבע","#d4001a","#ffffff"],
+ ["בית\"ר ירושלים","#ffd400","#111111"],["הפועל תל אביב","#d4001a","#ffffff"],
+ ["ברצלונה","#a50044","#004d98"],["ריאל מדריד","#ffffff","#2d2d7a"],["ליברפול","#c8102e","#ffffff"],
+ ["מנצ'סטר יונייטד","#da291c","#fbe122"],["מנצ'סטר סיטי","#6cabdd","#ffffff"],["ארסנל","#ef0107","#ffffff"],
+ ["צ'לסי","#034694","#ffffff"],["באיירן מינכן","#dc052d","#ffffff"],["יובנטוס","#111111","#ffffff"],
+ ["מילאן","#fb090b","#111111"],["אינטר","#0068a8","#111111"],["פריז סן ז'רמן","#004170","#da291c"],
+ ["בורוסיה דורטמונד","#fde100","#111111"],["אתלטיקו מדריד","#cb3524","#272e61"],["אייאקס","#d2122e","#ffffff"]
+];
+const DEF_ITEMS={
+ bag:["נעלי כדורגל","מגני שוקיים","בקבוק מים מלא","מגבת","כפכפים / נעלי בית","בגדי החלפה","שקית לבגדים מלוכלכים","אוכל קל / חטיף אנרגיה","תרופות / פלסטרים"],
+ clothes:["חולצת אימון","מכנסיים קצרים","גרביים גבוהות","תחתונים ספורט","חולצה ארוכה / מעיל (לפי מזג אוויר)","טלפון טעון"],
+ game:["חולצת משחק","כרטיס שחקן / תעודת זהות","מגני שיניים (אם משתמש)","סרט קפטן (אם רלוונטי)","זוג נעליים רזרבי"]
+};
+let items=load('items',null); if(!items){items={};for(const k in DEF_ITEMS)items[k]=DEF_ITEMS[k].map(t=>({t}))}
+let checks=load('checks',{});
+let events=load('events',[]);
+let team=load('team',{name:'',c1:'#1d4fa3,#ffffff',c2:'#ff8a00'});
+let cfg=load('cfg',{sleep:9,travel:30,morning:60,org:120,eve:30});
+let fired=load('fired',{});
+let gcal=load('gcalCache',[]);
+/* ---- חיבור חי ליומן גוגל (קריאה בלבד, רק אירועים עם "תואם" בכותרת) ---- */
+const KEYWORD='תואם';
+function loadGIS(){return new Promise((res,rej)=>{if(window.google?.accounts?.oauth2)return res();
+  const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+async function connectGoogle(){
+  const cid=($('gClient').value||load('gClient','')).trim();
+  if(!cid){alert('צריך להדביק Client ID בהגדרות');return}
+  save('gClient',cid);
+  try{await loadGIS()}catch{alert('אין חיבור לאינטרנט');return}
+  google.accounts.oauth2.initTokenClient({client_id:cid,scope:'https://www.googleapis.com/auth/calendar.readonly',
+    callback:async r=>{if(r.error){alert('החיבור נכשל: '+r.error);return}await pullGoogle(r.access_token)}}).requestAccessToken({prompt:load('gLinked',false)?'':'consent'});
+}
+async function pullGoogle(tok){
+  try{
+    const now=new Date(),end=new Date(+now+90*86400000);
+    const url='https://www.googleapis.com/calendar/v3/calendars/primary/events?singleEvents=true&orderBy=startTime&maxResults=250&q='+encodeURIComponent(KEYWORD)+'&timeMin='+now.toISOString()+'&timeMax='+end.toISOString();
+    const j=await (await fetch(url,{headers:{Authorization:'Bearer '+tok}})).json();
+    if(j.error)throw new Error(j.error.message);
+    gcal=(j.items||[]).filter(e=>e.start?.dateTime&&(e.summary||'').includes(KEYWORD)&&e.status!=='cancelled').map(e=>{
+      const d=new Date(e.start.dateTime),en=e.end?.dateTime?new Date(e.end.dateTime):null;
+      return {id:'g-'+e.id,src:'gcal',type:/משחק|מחזור|ליגה|גביע/.test(e.summary)?'game':'train',
+        date:d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),time:pad(d.getHours())+':'+pad(d.getMinutes()),
+        place:e.location||'',note:en?'סיום '+fmtT(en):''}});
+    save('gcalCache',gcal);save('gLinked',true);
+    $('syncState').textContent='מחובר ליומן גוגל ✅ ('+gcal.length+' אירועים של תואם)';render();
+  }catch(err){$('syncState').textContent='שגיאה בסנכרון: '+err.message}
+}
+function syncCalendar(){
+  if(load('gClient','')&&load('gLinked',false))return connectGoogle();
+  return syncStatic();
+}
+function syncStatic(){
+  return fetch('events.json?'+Date.now()).then(r=>r.json()).then(j=>{
+    gcal=(j.events||[]).map(e=>({...e,src:'gcal'}));save('gcalCache',gcal);
+    $('syncState').textContent='סונכרן מגוגל קלנדר ('+gcal.length+' אירועים, '+(j.synced||'')+')';render();
+  }).catch(()=>{$('syncState').textContent='אין חיבור – מוצגים האירועים השמורים'});
+}
+
+/* ---------- ניווט ---------- */
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='s-'+b.dataset.t));
+  scrollTo(0,0);
+});
+
+/* ---------- צבעים וקבוצה ---------- */
+function applyTheme(){
+  const r=document.documentElement.style;
+  const f1=firstCol(team.c1);r.setProperty('--p',f1);r.setProperty('--s',textOn(f1));
+  const parts=(team.c1+','+team.c2).split(',');
+  r.setProperty('--stripe',(team.c1.includes(',')||team.c2.includes(','))?stripeCss(parts):f1);
+  document.querySelector('meta[name=theme-color]').content=f1;
+  $('hTeam').textContent=team.name?('התיק של '+team.name):'תיק אימון';
+}
+function textOn(hex){const n=parseInt(hex.slice(1),16),r=n>>16,g=n>>8&255,b=n&255;return (r*299+g*587+b*114)/1000>150?'#111111':'#ffffff'}
+$('presets').innerHTML=PRESETS.map((p,i)=>`<button class="chip" style="background:${p[1]};color:${textOn(p[1])}" onclick="pickPreset(${i})">${esc(p[0])}</button>`).join('');
+$('teams').innerHTML=PRESETS.map(p=>`<option value="${esc(p[0])}">`).join('');
+const COLORS=['#ffffff','#d9d9d9','#8c8c8c','#4a4a4a','#111111','#7b1e1e','#a50044','#c62828',
+ '#e53935','#ff6f61','#ff8a00','#ff5722','#ffb300','#ffd400','#fbe122','#c6d600',
+ '#8bc34a','#4caf50','#0a8f3c','#0b6b3a','#1b5e20','#00796b','#00acc1','#6cabdd',
+ '#29b6f6','#1e88e5','#1d4fa3','#034694','#004170','#2d2d7a','#1a237e','#5e35b1',
+ '#8e24aa','#d81b60','#f48fb1','#ce93d8','#795548','#a1887f','#d7ccc8','#37474f'];
+const COMBOS=[['#1d4fa3','#ffffff'],['#0a8f3c','#ffffff'],['#c62828','#ffffff'],['#c62828','#111111'],
+ ['#1d4fa3','#111111'],['#a50044','#004d98'],['#ffd400','#111111'],['#ffd400','#1d4fa3'],
+ ['#0a8f3c','#ffd400'],['#6cabdd','#ffffff'],['#c62828','#1d4fa3'],['#111111','#ffffff'],
+ ['#ff8a00','#111111'],['#5e35b1','#ffffff'],['#1a237e','#c62828'],['#0a8f3c','#111111'],['#ff8a00','#ffffff'],['#ff8a00','#1d4fa3'],['#ff8a00','#111111']].map(c=>c.join(','));
+const colCss=v=>{const c=v.split(',');return c.length>1?`linear-gradient(90deg,${c[0]} 50%,${c[1]} 50%)`:v};
+const firstCol=v=>v.split(',')[0];
+const stripeCss=c=>{const n=c.length;return 'linear-gradient(90deg,'+c.map((x,i)=>`${x} ${i/n*100}%,${x} ${(i+1)/n*100}%`).join(',')+')'};
+function drawAll(){drawPal('pal1','tC1');drawPal('pal2','tC2');drawCmb('cmb1','tC1');drawCmb('cmb2','tC2')}
+function drawCmb(id,key){
+  const cur=$(key).value.toLowerCase();
+  $(id).innerHTML=COMBOS.map(c=>`<button type="button" class="cb ${c===cur?'sel':''}" style="background:${colCss(c)}" aria-label="${c}" onclick="setCol('${key}','${c}')"></button>`).join('');
+}
+function drawPal(id,key){
+  const cur=$(key).value.toLowerCase();
+  $(id).innerHTML=COLORS.map(c=>`<button type="button" class="sw ${c===cur?'sel':''}" style="background:${c}" aria-label="${c}" onclick="setCol('${key}','${c}')"></button>`).join('');
+}
+function setCol(key,c){$(key).value=c;drawAll()}
+function pickPreset(i){$('tName').value=PRESETS[i][0];$('tC1').value=PRESETS[i][1];$('tC2').value=PRESETS[i][2];drawAll()}
+function saveTeam(){team={name:$('tName').value.trim(),c1:$('tC1').value,c2:$('tC2').value};save('team',team);applyTheme();alert('הקבוצה נשמרה')}
+function saveCfg(){
+  cfg={sleep:+$('cSleep').value||9,travel:+$('cTravel').value||0,morning:+$('cMorning').value||0,org:+$('cOrg').value||120,eve:+$('cEve').value||0};
+  save('cfg',cfg);fired={};save('fired',fired);render();alert('נשמר')
+}
+
+/* ---------- צ'קליסט ---------- */
+function listFor(){const t=nextEvent();return (t&&t.type==='game')?['bag','clothes','game']:['bag','clothes']}
+function resetChecks(){checks={};save('checks',checks);render()}
+function toggle(k,i){const id=k+':'+items[k][i].t;checks[id]=!checks[id];save('checks',checks);render()}
+function renderChecklist(){
+  const keys=listFor();let total=0,done=0,html='';
+  const names={bag:'תיק',clothes:'בגדים',game:'משחק'};
+  keys.forEach(k=>{
+    html+=`<div class="mut" style="margin-top:8px"><b>${names[k]}</b></div>`;
+    items[k].forEach((it,i)=>{const on=!!checks[k+':'+it.t];total++;if(on)done++;
+      html+=`<label class="item ${on?'done':''}" style="margin:0;color:inherit;font-size:inherit"><input type="checkbox" ${on?'checked':''} onchange="toggle('${k}',${i})"><span>${esc(it.t)}</span></label>`});
+  });
+  $('ckList').innerHTML=html;
+  $('bar').style.width=(total?done/total*100:0)+'%';
+  $('ckTitle').textContent=done+'/'+total+(done===total&&total?' ✅ הכול מוכן!':'');
+}
+
+/* ---------- ציוד (עריכה) ---------- */
+function renderGear(){
+  [['bag','gBag'],['clothes','gClo'],['game','gGame']].forEach(([k,el])=>{
+    $(el).innerHTML=items[k].map((it,i)=>`<div class="item"><span>${esc(it.t)}</span><button class="x" onclick="delItem('${k}',${i})">✕</button></div>`).join('')||'<div class="mut">אין פריטים</div>';
+  });
+}
+function addItem(k){const inp=$({bag:'nBag',clothes:'nClo',game:'nGame'}[k]);const t=inp.value.trim();if(!t)return;items[k].push({t});inp.value='';save('items',items);render()}
+function delItem(k,i){items[k].splice(i,1);save('items',items);render()}
+
+/* ---------- יומן ---------- */
+const pad=n=>String(n).padStart(2,'0');
+const fmtT=d=>pad(d.getHours())+':'+pad(d.getMinutes());
+const fmtD=d=>d.toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'long'});
+function evDate(e){return new Date(e.date+'T'+e.time)}
+function addEvent(){
+  const date=$('evDate').value,time=$('evTime').value;if(!date||!time){alert('בחר תאריך ושעה');return}
+  const base={type:$('evType').value,time,place:$('evPlace').value.trim(),note:$('evNote').value.trim()};
+  const rep=+$('evRep').value;const n=rep?8:1;const d0=new Date(date+'T00:00');
+  for(let i=0;i<n;i++){const d=new Date(d0);d.setDate(d.getDate()+i*rep);
+    events.push({...base,date:d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),id:Date.now()+i})}
+  events.sort((a,b)=>evDate(a)-evDate(b));save('events',events);$('evPlace').value='';$('evNote').value='';render()
+}
+function delEvent(id){events=events.filter(e=>e.id!==id);save('events',events);render()}
+function upcoming(){const now=Date.now();return events.concat(gcal).filter(e=>+evDate(e)>now-2*3600e3).sort((a,b)=>evDate(a)-evDate(b))}
+function nextEvent(){return upcoming()[0]}
+function plan(e){
+  const ev=evDate(e);
+  const leave=new Date(+ev-cfg.travel*60000);
+  const wake=new Date(+leave-cfg.morning*60000);
+  const bed=new Date(+wake-cfg.sleep*3600000);
+  const org=new Date(+ev-cfg.org*60000);
+  const eve=new Date(+bed-cfg.eve*60000);
+  return {ev,leave,wake,bed,org,eve};
+}
+function renderCal(){
+  const u=upcoming();
+  $('evList').innerHTML=u.map(e=>{const p=plan(e);
+    return `<div class="card"><div class="row"><span class="tag ${e.type==='game'?'g':''}">${e.type==='game'?'משחק':'אימון'}</span><b style="flex:1">${fmtD(p.ev)} · ${fmtT(p.ev)}</b>${e.src==='gcal'?'<span class="mut">📅 גוגל</span>':`<button class="x" onclick="delEvent(${e.id})">✕</button>`}</div>
+    <div class="mut">${esc(e.place)} ${e.note?'· '+esc(e.note):''}</div>
+    <div class="plan"><b>שינה</b><span>${fmtD(p.bed)} ${fmtT(p.bed)}</span><b>השכמה</b><span>${fmtT(p.wake)}</span><b>ארגון תיק</b><span>${fmtT(p.org)}</span></div></div>`}).join('')||'<div class="card mut">אין אימונים או משחקים קרובים. הוסף למעלה.</div>';
+}
+function renderNext(){
+  const e=nextEvent();
+  if(!e){$('nextCard').innerHTML='<h2>אין אירוע קרוב</h2><div class="mut">הוסף אימון או משחק ביומן.</div>';$('hNext').textContent='';return}
+  const p=plan(e);
+  $('hNext').textContent=(e.type==='game'?'משחק':'אימון')+' · '+fmtD(p.ev)+' · '+fmtT(p.ev);
+  const left=+p.ev-Date.now();const h=Math.floor(left/3600000),m=Math.floor(left%3600000/60000);
+  $('nextCard').innerHTML=`<h2>${e.type==='game'?'המשחק הבא':'האימון הבא'}</h2>
+  <div class="big">${fmtD(p.ev)} · ${fmtT(p.ev)}</div>
+  <div class="mut">${esc(e.place)} ${e.note?'· '+esc(e.note):''} ${left>0?'· בעוד '+(h?h+' שע\' ':'')+m+' דק\'':''}</div>
+  <div class="plan">
+   <b>🌙 ללכת לישון</b><span>${fmtD(p.bed)} ב-${fmtT(p.bed)}</span>
+   <b>⏰ לקום</b><span>${fmtT(p.wake)}</span>
+   <b>🎒 להתחיל לארגן</b><span>${fmtT(p.org)}</span>
+   <b>🚗 לצאת מהבית</b><span>${fmtT(p.leave)}</span></div>`;
+}
+
+/* ---------- התראות ---------- */
+function notifSupported(){return 'Notification' in window}
+async function askNotif(){
+  if(!notifSupported()){alert('הדפדפן לא תומך בהתראות');return}
+  await Notification.requestPermission();updateNotifState();
+}
+function updateNotifState(){
+  $('notifState').textContent=notifSupported()?('מצב התראות: '+({granted:'מופעלות ✅',denied:'חסומות ❌',default:'עדיין לא אושרו'}[Notification.permission])):'התראות לא נתמכות';
+}
+async function notify(title,body,tag){
+  if(!notifSupported()||Notification.permission!=='granted')return;
+  try{const reg=await navigator.serviceWorker?.getRegistration();
+    if(reg)reg.showNotification(title,{body,tag,icon:'icon.svg',vibrate:[200,100,200],dir:'rtl',lang:'he'});
+    else new Notification(title,{body,tag})}catch{new Notification(title,{body,tag})}
+}
+function checkReminders(){
+  const now=Date.now();let changed=false;
+  upcoming().slice(0,6).forEach(e=>{const p=plan(e);const kind=e.type==='game'?'משחק':'אימון';
+    [['eve',p.eve,'🎒 זמן להכין את התיק',`מחר ${kind} ב-${fmtT(p.ev)}. הכן תיק ובגדים לפני השינה.`],
+     ['bed',p.bed,'🌙 זמן ללכת לישון',`קום מחר ב-${fmtT(p.wake)} ל${kind} של ${fmtT(p.ev)}.`],
+     ['wake',p.wake,'⏰ בוקר טוב! קום',`${kind} ב-${fmtT(p.ev)}. צא מהבית ב-${fmtT(p.leave)}.`],
+     ['org',p.org,'🎒 התחל לארגן הכול',`בדוק את הצ'קליסט. ${kind} ב-${fmtT(p.ev)}.`]
+    ].forEach(([k,t,title,body])=>{
+      const id=e.id+k;
+      if(now>=+t && now<+t+30*60000 && !fired[id]){fired[id]=1;changed=true;notify(title,body,id)}
+    });
+  });
+  if(changed)save('fired',fired);
+}
+
+/* ---------- אתחול ---------- */
+function render(){applyTheme();renderNext();renderChecklist();renderGear();renderCal()}
+function fillForms(){
+  $('gClient').value=load('gClient','');
+  $('tName').value=team.name;$('tC1').value=team.c1;$('tC2').value=team.c2;drawAll();
+  $('cSleep').value=cfg.sleep;$('cTravel').value=cfg.travel;$('cMorning').value=cfg.morning;$('cOrg').value=cfg.org;$('cEve').value=cfg.eve;
+  const t=new Date();t.setDate(t.getDate()+1);$('evDate').value=t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate());
+}
+fillForms();render();updateNotifState();syncStatic();
+setInterval(()=>{checkReminders();renderNext()},30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkReminders();renderNext()}});
+checkReminders();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
