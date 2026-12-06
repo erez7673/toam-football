@@ -174,10 +174,12 @@ let fired=load('fired',{});
 let gcal=load('gcalCache',[]);
 /* ---- חיבור חי ליומן גוגל (קריאה בלבד, רק אירועים עם "תואם" בכותרת) ---- */
 const KEYWORD='תואם';
+const DEFAULT_CLIENT_ID='934901753199-9moddld45j22pv1s3sfq389h5hsjfa57.apps.googleusercontent.com';
+const getClient=()=>load('gClient','')||DEFAULT_CLIENT_ID;
 function loadGIS(){return new Promise((res,rej)=>{if(window.google?.accounts?.oauth2)return res();
   const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
 async function connectGoogle(){
-  const cid=($('gClient').value||load('gClient','')).trim();
+  const cid=($('gClient').value||getClient()).trim();
   if(!cid){alert('צריך להדביק Client ID בהגדרות');return}
   save('gClient',cid);
   try{await loadGIS()}catch{alert('אין חיבור לאינטרנט');return}
@@ -200,7 +202,7 @@ async function pullGoogle(tok){
   }catch(err){$('syncState').textContent='שגיאה בסנכרון: '+err.message}
 }
 function syncCalendar(){
-  if(load('gClient','')&&load('gLinked',false))return connectGoogle();
+  if(getClient()&&load('gLinked',false))return connectGoogle();
   return syncStatic();
 }
 function syncStatic(){
@@ -365,7 +367,7 @@ function checkReminders(){
 /* ---------- אתחול ---------- */
 function render(){applyTheme();renderNext();renderChecklist();renderGear();renderCal()}
 function fillForms(){
-  $('gClient').value=load('gClient','');
+  $('gClient').value=getClient();
   $('tName').value=team.name;$('tC1').value=team.c1;$('tC2').value=team.c2;drawAll();
   $('cSleep').value=cfg.sleep;$('cTravel').value=cfg.travel;$('cMorning').value=cfg.morning;$('cOrg').value=cfg.org;$('cEve').value=cfg.eve;
   const t=new Date();t.setDate(t.getDate()+1);$('evDate').value=t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate());
