@@ -130,7 +130,7 @@ header::after{content:'';display:block;height:10px;margin:12px -16px -14px;backg
     <label>דקות נסיעה למגרש</label><input type="number" id="cTravel" min="0">
     <label>דקות לשגרת בוקר (להתלבש, לאכול)</label><input type="number" id="cMorning" min="0">
     <label>התחל לארגן את התיק – דקות לפני האימון</label><input type="number" id="cOrg" min="10">
-    <label>תזכורת להכין תיק בערב – דקות לפני השינה</label><input type="number" id="cEve" min="0">
+    <label>תזכורת להכין תיק – דקות לפני האימון</label><input type="number" id="cEve" min="0">
     <div class="row" style="margin-top:12px"><button onclick="saveCfg()">שמור</button>
     <button class="ghost" onclick="askNotif()">אפשר התראות</button></div>
     <p class="mut" id="notifState"></p>
@@ -308,15 +308,16 @@ function plan(e){
   const wake=new Date(+leave-cfg.morning*60000);
   const bed=new Date(+wake-cfg.sleep*3600000);
   const org=new Date(+ev-cfg.org*60000);
-  const eve=new Date(+bed-cfg.eve*60000);
-  return {ev,leave,wake,bed,org,eve};
+  const eve=new Date(+ev-cfg.eve*60000);
+  const am=ev.getHours()<14;
+  return {ev,leave,wake,bed,org,eve,am};
 }
 function renderCal(){
   const u=upcoming();
   $('evList').innerHTML=u.map(e=>{const p=plan(e);
     return `<div class="card"><div class="row"><span class="tag ${e.type==='game'?'g':''}">${e.type==='game'?'משחק':'אימון'}</span><b style="flex:1">${fmtD(p.ev)} · ${fmtT(p.ev)}</b>${e.src==='gcal'?'<span class="mut">📅 גוגל</span>':`<button class="x" onclick="delEvent(${e.id})">✕</button>`}</div>
     <div class="mut">${esc(e.place)} ${e.note?'· '+esc(e.note):''}</div>
-    <div class="plan"><b>שינה</b><span>${fmtD(p.bed)} ${fmtT(p.bed)}</span><b>השכמה</b><span>${fmtT(p.wake)}</span><b>ארגון תיק</b><span>${fmtT(p.org)}</span></div></div>`}).join('')||'<div class="card mut">אין אימונים או משחקים קרובים. הוסף למעלה.</div>';
+    <div class="plan">${p.am?`<b>שינה</b><span>${fmtD(p.bed)} ${fmtT(p.bed)}</span><b>השכמה</b><span>${fmtT(p.wake)}</span>`:''}<b>ארגון תיק</b><span>${fmtT(p.org)}</span></div></div>`}).join('')||'<div class="card mut">אין אימונים או משחקים קרובים. הוסף למעלה.</div>';
 }
 function renderNext(){
   const e=nextEvent();
@@ -328,8 +329,8 @@ function renderNext(){
   <div class="big">${fmtD(p.ev)} · ${fmtT(p.ev)}</div>
   <div class="mut">${esc(e.place)} ${e.note?'· '+esc(e.note):''} ${left>0?'· בעוד '+(h?h+' שע\' ':'')+m+' דק\'':''}</div>
   <div class="plan">
-   <b>🌙 ללכת לישון</b><span>${fmtD(p.bed)} ב-${fmtT(p.bed)}</span>
-   <b>⏰ לקום</b><span>${fmtT(p.wake)}</span>
+   ${p.am?`<b>🌙 ללכת לישון</b><span>${fmtD(p.bed)} ב-${fmtT(p.bed)}</span>
+   <b>⏰ לקום</b><span>${fmtT(p.wake)}</span>`:''}
    <b>🎒 להתחיל לארגן</b><span>${fmtT(p.org)}</span>
    <b>🚗 לצאת מהבית</b><span>${fmtT(p.leave)}</span></div>`;
 }
@@ -352,9 +353,9 @@ async function notify(title,body,tag){
 function checkReminders(){
   const now=Date.now();let changed=false;
   upcoming().slice(0,6).forEach(e=>{const p=plan(e);const kind=e.type==='game'?'משחק':'אימון';
-    [['eve',p.eve,'🎒 זמן להכין את התיק',`מחר ${kind} ב-${fmtT(p.ev)}. הכן תיק ובגדים לפני השינה.`],
-     ['bed',p.bed,'🌙 זמן ללכת לישון',`קום מחר ב-${fmtT(p.wake)} ל${kind} של ${fmtT(p.ev)}.`],
-     ['wake',p.wake,'⏰ בוקר טוב! קום',`${kind} ב-${fmtT(p.ev)}. צא מהבית ב-${fmtT(p.leave)}.`],
+    [['eve',p.eve,'🎒 זמן להכין את התיק',`${kind} ב-${fmtT(p.ev)}. הכן תיק ובגדים.`],
+     ...(p.am?[['bed',p.bed,'🌙 זמן ללכת לישון',`קום מחר ב-${fmtT(p.wake)} ל${kind} של ${fmtT(p.ev)}.`],
+     ['wake',p.wake,'⏰ בוקר טוב! קום',`${kind} ב-${fmtT(p.ev)}. צא מהבית ב-${fmtT(p.leave)}.`]]:[]),
      ['org',p.org,'🎒 התחל לארגן הכול',`בדוק את הצ'קליסט. ${kind} ב-${fmtT(p.ev)}.`]
     ].forEach(([k,t,title,body])=>{
       const id=e.id+k;
