@@ -129,7 +129,6 @@ header::after{content:'';display:block;height:10px;margin:12px -16px -14px;backg
     <label>כמה שעות שינה אני צריך</label><input type="number" id="cSleep" step="0.5" min="4" max="12">
     <label>דקות נסיעה למגרש</label><input type="number" id="cTravel" min="0">
     <label>דקות לשגרת בוקר (להתלבש, לאכול)</label><input type="number" id="cMorning" min="0">
-    <label>התחל לארגן את התיק – דקות לפני האימון</label><input type="number" id="cOrg" min="10">
     <label>תזכורת להכין תיק – דקות לפני האימון</label><input type="number" id="cEve" min="0">
     <div class="row" style="margin-top:12px"><button onclick="saveCfg()">שמור</button>
     <button class="ghost" onclick="askNotif()">אפשר התראות</button></div>
@@ -169,7 +168,7 @@ let items=load('items',null); if(!items){items={};for(const k in DEF_ITEMS)items
 let checks=load('checks',{});
 let events=load('events',[]);
 let team=load('team',{name:'',c1:'#1d4fa3,#ffffff',c2:'#ff8a00'});
-let cfg=load('cfg',{sleep:9,travel:30,morning:60,org:120,eve:30});
+let cfg=load('cfg',{sleep:9,travel:30,morning:60,eve:30});
 let fired=load('fired',{});
 let gcal=load('gcalCache',[]);
 /* ---- חיבור חי ליומן גוגל (קריאה בלבד, רק אירועים עם "תואם" בכותרת) ---- */
@@ -256,7 +255,7 @@ function setCol(key,c){$(key).value=c;drawAll()}
 function pickPreset(i){$('tName').value=PRESETS[i][0];$('tC1').value=PRESETS[i][1];$('tC2').value=PRESETS[i][2];drawAll()}
 function saveTeam(){team={name:$('tName').value.trim(),c1:$('tC1').value,c2:$('tC2').value};save('team',team);applyTheme();alert('הקבוצה נשמרה')}
 function saveCfg(){
-  cfg={sleep:+$('cSleep').value||9,travel:+$('cTravel').value||0,morning:+$('cMorning').value||0,org:+$('cOrg').value||120,eve:+$('cEve').value||0};
+  cfg={sleep:+$('cSleep').value||9,travel:+$('cTravel').value||0,morning:+$('cMorning').value||0,eve:+$('cEve').value||0};
   save('cfg',cfg);fired={};save('fired',fired);render();alert('נשמר')
 }
 
@@ -307,17 +306,16 @@ function plan(e){
   const leave=new Date(+ev-cfg.travel*60000);
   const wake=new Date(+leave-cfg.morning*60000);
   const bed=new Date(+wake-cfg.sleep*3600000);
-  const org=new Date(+ev-cfg.org*60000);
   const eve=new Date(+ev-cfg.eve*60000);
   const am=ev.getHours()<14;
-  return {ev,leave,wake,bed,org,eve,am};
+  return {ev,leave,wake,bed,eve,am};
 }
 function renderCal(){
   const u=upcoming();
   $('evList').innerHTML=u.map(e=>{const p=plan(e);
     return `<div class="card"><div class="row"><span class="tag ${e.type==='game'?'g':''}">${e.type==='game'?'משחק':'אימון'}</span><b style="flex:1">${fmtD(p.ev)} · ${fmtT(p.ev)}</b>${e.src==='gcal'?'<span class="mut">📅 גוגל</span>':`<button class="x" onclick="delEvent(${e.id})">✕</button>`}</div>
     <div class="mut">${esc(e.place)} ${e.note?'· '+esc(e.note):''}</div>
-    <div class="plan">${p.am?`<b>שינה</b><span>${fmtD(p.bed)} ${fmtT(p.bed)}</span><b>השכמה</b><span>${fmtT(p.wake)}</span>`:''}<b>ארגון תיק</b><span>${fmtT(p.org)}</span></div></div>`}).join('')||'<div class="card mut">אין אימונים או משחקים קרובים. הוסף למעלה.</div>';
+    <div class="plan">${p.am?`<b>שינה</b><span>${fmtD(p.bed)} ${fmtT(p.bed)}</span><b>השכמה</b><span>${fmtT(p.wake)}</span>`:''}<b>הכנת תיק</b><span>${fmtT(p.eve)}</span></div></div>`}).join('')||'<div class="card mut">אין אימונים או משחקים קרובים. הוסף למעלה.</div>';
 }
 function renderNext(){
   const e=nextEvent();
@@ -331,7 +329,7 @@ function renderNext(){
   <div class="plan">
    ${p.am?`<b>🌙 ללכת לישון</b><span>${fmtD(p.bed)} ב-${fmtT(p.bed)}</span>
    <b>⏰ לקום</b><span>${fmtT(p.wake)}</span>`:''}
-   <b>🎒 להתחיל לארגן</b><span>${fmtT(p.org)}</span>
+   <b>🎒 להכין תיק</b><span>${fmtT(p.eve)}</span>
    <b>🚗 לצאת מהבית</b><span>${fmtT(p.leave)}</span></div>`;
 }
 
@@ -355,8 +353,7 @@ function checkReminders(){
   upcoming().slice(0,6).forEach(e=>{const p=plan(e);const kind=e.type==='game'?'משחק':'אימון';
     [['eve',p.eve,'🎒 זמן להכין את התיק',`${kind} ב-${fmtT(p.ev)}. הכן תיק ובגדים.`],
      ...(p.am?[['bed',p.bed,'🌙 זמן ללכת לישון',`קום מחר ב-${fmtT(p.wake)} ל${kind} של ${fmtT(p.ev)}.`],
-     ['wake',p.wake,'⏰ בוקר טוב! קום',`${kind} ב-${fmtT(p.ev)}. צא מהבית ב-${fmtT(p.leave)}.`]]:[]),
-     ['org',p.org,'🎒 התחל לארגן הכול',`בדוק את הצ'קליסט. ${kind} ב-${fmtT(p.ev)}.`]
+     ['wake',p.wake,'⏰ בוקר טוב! קום',`${kind} ב-${fmtT(p.ev)}. צא מהבית ב-${fmtT(p.leave)}.`]]:[])
     ].forEach(([k,t,title,body])=>{
       const id=e.id+k;
       if(now>=+t && now<+t+30*60000 && !fired[id]){fired[id]=1;changed=true;notify(title,body,id)}
@@ -370,7 +367,7 @@ function render(){applyTheme();renderNext();renderChecklist();renderGear();rende
 function fillForms(){
   $('gClient').value=getClient();
   $('tName').value=team.name;$('tC1').value=team.c1;$('tC2').value=team.c2;drawAll();
-  $('cSleep').value=cfg.sleep;$('cTravel').value=cfg.travel;$('cMorning').value=cfg.morning;$('cOrg').value=cfg.org;$('cEve').value=cfg.eve;
+  $('cSleep').value=cfg.sleep;$('cTravel').value=cfg.travel;$('cMorning').value=cfg.morning;$('cEve').value=cfg.eve;
   const t=new Date();t.setDate(t.getDate()+1);$('evDate').value=t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate());
 }
 fillForms();render();updateNotifState();syncStatic();
