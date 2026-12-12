@@ -120,7 +120,7 @@ header::after{content:'';display:block;height:10px;margin:12px -16px -14px;backg
   </div>
   <div class="card">
     <h2>חיבור ליומן גוגל</h2>
-    <p class="mut">נטען רק מה שיש בו "תואם" בכותרת. קריאה בלבד.</p>
+    <p class="mut">נטענים אימונים עם "תואם" בכותרת ואימוני PPJ Eira 2014. קריאה בלבד.</p>
     <label>Google Client ID</label>
     <input id="gClient" placeholder="xxxx.apps.googleusercontent.com" dir="ltr">
     <div class="row" style="margin-top:12px"><button onclick="connectGoogle()">התחבר ליומן של אבא</button></div>
@@ -172,8 +172,20 @@ let team=load('team',{name:'',c1:'#1d4fa3,#ffffff',c2:'#ff8a00'});
 let cfg=load('cfg',{sleep:9,travel:30,morning:60,eve:30});
 let fired=load('fired',{});
 let gcal=load('gcalCache',[]);
-/* ---- חיבור חי ליומן גוגל (קריאה בלבד, רק אירועים עם "תואם" בכותרת) ---- */
+/* ---- חיבור חי ליומן גוגל (קריאה בלבד: "תואם" בכותרת, או כותרת שמתחילה ב-PPJ Eira 2014) ---- */
 const KEYWORD='תואם';
+const CLUB='ppj eira 2014';
+const isClub=e=>(e.summary||'').trim().toLowerCase().startsWith(CLUB);
+/* PPJ קודם: אירוע "תואם" שחופף בזמן לאירוע PPJ לא מוצג, וגם לא כפילות */
+function pickEvents(items){
+  const t=x=>+new Date(x.dateTime);
+  const end=e=>e.end?.dateTime?t(e.end):t(e.start)+1;
+  const ok=items.filter(e=>e.start?.dateTime&&e.status!=='cancelled'&&(isClub(e)||(e.summary||'').includes(KEYWORD)));
+  const out=[];
+  [...ok.filter(isClub),...ok.filter(e=>!isClub(e))].forEach(e=>{
+    if(!out.some(o=>t(e.start)<end(o)&&t(o.start)<end(e)))out.push(e)});
+  return out.sort((a,b)=>t(a.start)-t(b.start));
+}
 const DEFAULT_CLIENT_ID='934901753199-9moddld45j22pv1s3sfq389h5hsjfa57.apps.googleusercontent.com';
 const getClient=()=>load('gClient','')||DEFAULT_CLIENT_ID;
 function loadGIS(){return new Promise((res,rej)=>{if(window.google?.accounts?.oauth2)return res();
@@ -189,16 +201,19 @@ async function connectGoogle(){
 async function pullGoogle(tok){
   try{
     const now=new Date(),end=new Date(+now+90*86400000);
-    const url='https://www.googleapis.com/calendar/v3/calendars/primary/events?singleEvents=true&orderBy=startTime&maxResults=250&q='+encodeURIComponent(KEYWORD)+'&timeMin='+now.toISOString()+'&timeMax='+end.toISOString();
-    const j=await (await fetch(url,{headers:{Authorization:'Bearer '+tok}})).json();
-    if(j.error)throw new Error(j.error.message);
-    gcal=(j.items||[]).filter(e=>e.start?.dateTime&&(e.summary||'').includes(KEYWORD)&&e.status!=='cancelled').map(e=>{
+    const base='https://www.googleapis.com/calendar/v3/calendars/primary/events?singleEvents=true&orderBy=startTime&maxResults=250&timeMin='+now.toISOString()+'&timeMax='+end.toISOString()+'&q=';
+    const lists=await Promise.all([KEYWORD,CLUB].map(async q=>{
+      const j=await (await fetch(base+encodeURIComponent(q),{headers:{Authorization:'Bearer '+tok}})).json();
+      if(j.error)throw new Error(j.error.message);
+      return j.items||[]}));
+    const all=[...new Map(lists.flat().map(e=>[e.id,e])).values()];
+    gcal=pickEvents(all).map(e=>{
       const d=new Date(e.start.dateTime),en=e.end?.dateTime?new Date(e.end.dateTime):null;
-      return {id:'g-'+e.id,src:'gcal',type:/משחק|מחזור|ליגה|גביע/.test(e.summary)?'game':'train',
+      return {id:'g-'+e.id,src:'gcal',type:/משחק|מחזור|ליגה|גביע|peli|ottelu|\bgame\b|\bmatch\b/i.test(e.summary)?'game':'train',
         date:d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),time:pad(d.getHours())+':'+pad(d.getMinutes()),
         place:e.location||'',note:en?'סיום '+fmtT(en):''}});
     save('gcalCache',gcal);save('gLinked',true);
-    $('syncState').textContent='מחובר ליומן גוגל ✅ ('+gcal.length+' אירועים של תואם)';render();
+    $('syncState').textContent='מחובר ליומן גוגל ✅ ('+gcal.length+' אירועים)';render();
   }catch(err){$('syncState').textContent='שגיאה בסנכרון: '+err.message}
 }
 function syncCalendar(){
